@@ -1,3 +1,4 @@
+
 spring:
   application:
     name: ticketx-backend
@@ -17,6 +18,7 @@ spring:
 
   data:
     redis:
+      url: ${SPRING_DATA_REDIS_URL:}
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
 
