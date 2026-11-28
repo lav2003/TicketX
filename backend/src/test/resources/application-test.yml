@@ -1,0 +1,19 @@
+# Used by @ActiveProfiles("test"): runs the whole app against in-memory H2 + embedded Redis.
+# No Docker or external services needed for mvn test.
+spring:
+  datasource:
+    url: jdbc:h2:mem:ticketx;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  data:
+    redis:
+      host: localhost
+      port: 16379   # matches EmbeddedRedisConfig
+
+app:
+  jwt:
+    secret: test-secret-test-secret-test-secret-test-secret

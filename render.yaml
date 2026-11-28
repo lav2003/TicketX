@@ -1,0 +1,61 @@
+# Render.com deployment config
+# Deploy this file by connecting your GitHub repo to Render.
+# Docs: https://render.com/docs/yaml-spec
+
+services:
+  # ── Spring Boot Backend ───────────────────────────────────────────────────────
+  - type: web
+    name: ticketx-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free          # upgrade to starter ($7/mo) for always-on
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: DB_URL
+        fromDatabase:
+          name: ticketx-postgres
+          property: connectionString
+      - key: DB_USERNAME
+        fromDatabase:
+          name: ticketx-postgres
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: ticketx-postgres
+          property: password
+      - key: REDIS_HOST
+        fromService:
+          name: ticketx-redis
+          type: redis
+          property: host
+      - key: REDIS_PORT
+        fromService:
+          name: ticketx-redis
+          type: redis
+          property: port
+      - key: JWT_SECRET
+        sync: false       # set manually in Render dashboard
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: SPRING_PROFILES_ACTIVE
+        value: sample-data
+
+  # ── Redis ─────────────────────────────────────────────────────────────────────
+  - type: redis
+    name: ticketx-redis
+    plan: free
+    maxmemoryPolicy: allkeys-lru
+
+databases:
+  # ── PostgreSQL ────────────────────────────────────────────────────────────────
+  - name: ticketx-postgres
+    plan: free
+    databaseName: ticketx
+    user: ticketx

@@ -1,0 +1,91 @@
+# TicketX AI — full stack with one command:
+#   docker compose up --build
+#
+# Services:
+#   postgres  - database (port 5432)
+#   redis     - seat locking cache (port 6379)
+#   backend   - Spring Boot API (port 8080)
+#   frontend  - React + Vite (port 5173)
+
+services:
+
+  # ── PostgreSQL ────────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: ticketx-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB:       ${POSTGRES_DB:-ticketx}
+      POSTGRES_USER:     ${POSTGRES_USER:-ticketx}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ticketx}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ticketx"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ── Redis ─────────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: ticketx-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ── Spring Boot Backend ───────────────────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ticketx-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DB_URL:              jdbc:postgresql://postgres:5432/${POSTGRES_DB:-ticketx}
+      DB_USERNAME:         ${POSTGRES_USER:-ticketx}
+      DB_PASSWORD:         ${POSTGRES_PASSWORD:-ticketx}
+      REDIS_HOST:          redis
+      REDIS_PORT:          6379
+      JWT_SECRET:          ${JWT_SECRET:-change-me-in-production-must-be-32chars}
+      ADMIN_EMAIL:         ${ADMIN_EMAIL:-admin@ticketx.com}
+      ADMIN_PASSWORD:      ${ADMIN_PASSWORD:-Admin@12345}
+      RAZORPAY_KEY_ID:     ${RAZORPAY_KEY_ID:-rzp_test_placeholder}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-placeholder_secret}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES:-sample-data}
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/8080'"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+
+  # ── React Frontend ────────────────────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: ticketx-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "5173:80"
+
+volumes:
+  postgres_data:
